@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuckyPick — Giveaway Winner Picker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Syne:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --gold:#D4A843;--gold-glow:rgba(212,168,67,0.12);--gold-dim:#5C4215;--gold-light:#F0C860;
+  --bg:#080809;--s1:#111114;--s2:#1A1A1F;--s3:#242428;
+  --border:rgba(212,168,67,0.13);--border-hi:rgba(212,168,67,0.5);
+  --text:#EDEAE0;--muted:#6B6860;--muted2:#38362F;
+  --green:#3DB87A;--red:#E05252;--blue:#5BA3E8;
+}
+body{font-family:'Syne',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(212,168,67,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(212,168,67,0.025) 1px,transparent 1px);background-size:52px 52px;pointer-events:none;z-index:0}
+.page{position:relative;z-index:1;max-width:700px;margin:0 auto;padding:2.5rem 1.25rem 7rem}
+
+/* HEADER */
+.hdr{text-align:center;margin-bottom:2.75rem}
+.hdr-badge{display:inline-flex;align-items:center;gap:7px;background:var(--s1);border:1px solid var(--border);border-radius:100px;padding:5px 14px 5px 8px;margin-bottom:1.2rem;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);letter-spacing:.12em;text-transform:uppercase}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:blink 2s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.15}}
+h1{font-family:'Bebas Neue',sans-serif;font-size:clamp(3.5rem,13vw,6.5rem);letter-spacing:.05em;line-height:.86;color:var(--gold);text-shadow:0 0 80px rgba(212,168,67,0.18)}
+.tagline{color:var(--muted);font-size:13.5px;margin-top:.65rem;letter-spacing:.02em}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:1.5rem 1.5rem 1.6rem;margin-bottom:.65rem;transition:border-color .3s,box-shadow .3s;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,rgba(212,168,67,0.3),transparent);opacity:0;transition:opacity .3s}
+.card.lit{border-color:var(--border-hi);box-shadow:0 0 30px var(--gold-glow)}
+.card.lit::before{opacity:1}
+.row-label{display:flex;align-items:center;gap:9px;margin-bottom:1.15rem}
+.num{width:23px;height:23px;border-radius:50%;background:var(--gold-dim);color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.lbl{font-size:11px;font-weight:500;color:var(--gold);letter-spacing:.1em;text-transform:uppercase}
+.lbl-r{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+
+/* INPUTS */
+input[type=text],input[type=number],textarea{background:var(--s2);border:1px solid rgba(255,255,255,0.06);border-radius:11px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;padding:.7rem 1rem;outline:none;transition:border-color .2s;width:100%}
+input:focus,textarea:focus{border-color:var(--gold)}
+input::placeholder,textarea::placeholder{color:var(--muted2)}
+input[type=number]{width:88px;text-align:center}
+textarea{resize:none;line-height:1.8}
+
+/* PLATFORM PILL */
+.plat-pill{display:flex;align-items:center;gap:8px;padding:.5rem .85rem;border-radius:9px;margin-top:.6rem;font-size:12px;color:var(--muted);background:var(--s2);border:1px solid rgba(255,255,255,0.05);transition:all .25s}
+.plat-pill.found{color:var(--gold);border-color:var(--border-hi);background:rgba(212,168,67,0.05)}
+
+/* SOURCE GRID */
+.src-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.src-btn{background:var(--s2);border:1px solid rgba(255,255,255,0.06);border-radius:13px;padding:.85rem .5rem;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:all .22s;font-family:'Syne',sans-serif;color:var(--text)}
+.src-btn:hover{border-color:rgba(212,168,67,0.35)}
+.src-btn.active{border-color:var(--gold);background:rgba(212,168,67,0.07);box-shadow:0 0 20px var(--gold-glow)}
+.src-ic{font-size:22px}
+.src-nm{font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.src-btn.active .src-nm{color:var(--gold)}
+
+/* GUIDE */
+.guide-box{display:none;margin-top:.85rem;background:var(--s2);border:1px solid rgba(255,255,255,0.05);border-radius:13px;padding:1rem 1.1rem}
+.guide-box.vis{display:block}
+.guide-title{font-size:11px;font-weight:500;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;margin-bottom:.75rem;display:flex;align-items:center;gap:7px}
+.steps-list{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.steps-list li{display:flex;align-items:flex-start;gap:9px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.step-ic{flex-shrink:0;width:17px;height:17px;border-radius:50%;background:var(--gold-dim);color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:9px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.step-hl{color:var(--text);font-weight:500}
+
+/* ── MODE TABS ── */
+.mode-tabs{display:flex;gap:6px;background:var(--s2);border-radius:12px;padding:5px}
+.mode-tab{flex:1;background:transparent;border:none;border-radius:8px;padding:.6rem .5rem;font-family:'Syne',sans-serif;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px}
+.mode-tab.active{background:var(--s1);color:var(--gold);border:1px solid var(--border-hi)}
+.mode-tab:hover:not(.active){color:var(--text)}
+.mode-ic{font-size:14px}
+
+/* ── SMART PASTE AREA ── */
+.smart-zone{margin-top:.85rem}
+.smart-textarea{height:200px;font-size:12px;line-height:1.7;font-family:'JetBrains Mono',monospace}
+.extract-btn{width:100%;margin-top:.65rem;background:transparent;border:1px solid var(--border-hi);border-radius:11px;color:var(--gold);padding:.75rem;font-family:'Syne',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:9px}
+.extract-btn:hover:not(:disabled){background:rgba(212,168,67,0.08);box-shadow:0 0 18px var(--gold-glow)}
+.extract-btn:disabled{opacity:.35;cursor:not-allowed}
+.extract-ic{font-size:15px}
+
+/* AI LOADER */
+.ai-loader{display:none;align-items:center;justify-content:center;gap:10px;padding:.9rem;background:var(--s2);border-radius:11px;margin-top:.65rem}
+.ai-loader.vis{display:flex}
+.spinner{width:18px;height:18px;border:2px solid var(--s3);border-top-color:var(--gold);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-loader-txt{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--muted)}
+
+/* EXTRACTED PREVIEW */
+.extracted-preview{display:none;margin-top:.65rem}
+.extracted-preview.vis{display:block}
+.ex-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+.ex-title{font-size:11px;font-weight:500;color:var(--green);letter-spacing:.06em;text-transform:uppercase}
+.ex-actions{display:flex;gap:6px}
+.ex-action-btn{background:none;border:1px solid rgba(255,255,255,0.07);border-radius:6px;color:var(--muted);font-size:11px;padding:3px 9px;cursor:pointer;transition:all .15s;font-family:'Syne',sans-serif}
+.ex-action-btn:hover{border-color:var(--gold);color:var(--gold)}
+.ex-action-btn.danger:hover{border-color:var(--red);color:var(--red)}
+.tags-wrap{display:flex;flex-wrap:wrap;gap:6px;max-height:170px;overflow-y:auto;padding:2px}
+.tags-wrap::-webkit-scrollbar{width:3px}
+.tags-wrap::-webkit-scrollbar-thumb{background:var(--muted2);border-radius:3px}
+.p-tag{display:inline-flex;align-items:center;gap:5px;background:var(--s2);border:1px solid rgba(255,255,255,0.07);border-radius:100px;padding:4px 10px 4px 8px;font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--text);animation:tagIn .25s ease both}
+@keyframes tagIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+.p-tag-del{background:none;border:none;color:var(--muted2);font-size:11px;cursor:pointer;padding:0;line-height:1;transition:color .15s}
+.p-tag-del:hover{color:var(--red)}
+.ex-note{font-size:11.5px;color:var(--muted);margin-top:.5rem;line-height:1.5}
+
+/* MANUAL PASTE AREA */
+.manual-zone{margin-top:.85rem;display:none}
+.manual-zone.vis{display:block}
+.manual-textarea{height:170px;font-size:12.5px}
+.paste-actions{display:flex;justify-content:space-between;align-items:center;margin-top:.5rem}
+.count-tag b{color:var(--gold)}
+.count-tag{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted)}
+.clear-btn{background:none;border:none;color:var(--muted2);font-size:11px;cursor:pointer;padding:2px 6px;border-radius:5px;transition:color .15s;font-family:'Syne',sans-serif}
+.clear-btn:hover{color:var(--red)}
+
+/* DEDUP */
+.dedup{display:none;background:rgba(61,184,122,0.07);border:1px solid rgba(61,184,122,0.22);border-radius:8px;padding:.45rem .85rem;font-size:11.5px;color:var(--green);margin-top:.5rem}
+.dedup.vis{display:block}
+
+/* SETTINGS */
+.cfg-row{display:flex;align-items:center;gap:14px}
+.cfg-lbl{font-size:13px;color:var(--muted)}
+
+/* DRAW BUTTON */
+.draw-btn{width:100%;background:var(--gold);color:#000;border:none;border-radius:15px;padding:1.15rem;font-family:'Bebas Neue',sans-serif;font-size:1.85rem;letter-spacing:.1em;cursor:pointer;transition:all .22s;margin-top:.5rem;position:relative;overflow:hidden}
+.draw-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,0.15),transparent);pointer-events:none}
+.draw-btn:hover:not(:disabled){background:var(--gold-light);box-shadow:0 0 50px rgba(212,168,67,0.4);transform:translateY(-1px)}
+.draw-btn:active:not(:disabled){transform:scale(.98)}
+.draw-btn:disabled{background:var(--gold-dim);cursor:not-allowed;color:rgba(0,0,0,0.25);box-shadow:none;transform:none}
+
+/* DRUM */
+.drum-stage{display:none;background:var(--s1);border:1px solid var(--border);border-radius:20px;padding:2rem 1.5rem;margin-bottom:.65rem;flex-direction:column;align-items:center}
+.drum-stage.vis{display:flex}
+.drum-lbl{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:1.25rem}
+.drum-win{width:100%;max-width:480px;height:74px;background:var(--s2);border:1px solid var(--border);border-radius:13px;overflow:hidden;position:relative;margin-bottom:1.25rem}
+.drum-win::before,.drum-win::after{content:'';position:absolute;left:0;right:0;height:28px;z-index:2;pointer-events:none}
+.drum-win::before{top:0;background:linear-gradient(var(--s2),transparent)}
+.drum-win::after{bottom:0;background:linear-gradient(transparent,var(--s2))}
+.drum-track{position:absolute;width:100%;display:flex;flex-direction:column;align-items:center}
+.drum-item{height:74px;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:1.3rem;font-weight:500;color:var(--text);width:100%}
+.g-line{width:100%;max-width:480px;display:flex;align-items:center;gap:10px;margin-bottom:1rem}
+.g-rule{flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.4}
+.g-dia{width:7px;height:7px;background:var(--gold);transform:rotate(45deg);flex-shrink:0}
+
+/* RESULTS */
+.results{display:none}
+.results.vis{display:block}
+.res-hdr{text-align:center;margin-bottom:1.5rem}
+.res-title{font-family:'Bebas Neue',sans-serif;font-size:3rem;color:var(--gold);letter-spacing:.06em}
+.res-sub{font-size:11px;color:var(--muted);margin-top:.3rem;font-family:'JetBrains Mono',monospace}
+.w-card{background:var(--s1);border:1px solid var(--gold);border-radius:15px;padding:1.1rem 1.3rem;margin-bottom:.6rem;display:flex;align-items:center;gap:.9rem;animation:pop .5s cubic-bezier(.34,1.56,.64,1) both}
+.w-card:first-child{box-shadow:0 0 30px var(--gold-glow)}
+@keyframes pop{from{opacity:0;transform:scale(.8) translateY(18px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.w-rank{font-family:'Bebas Neue',sans-serif;font-size:1.6rem;color:var(--gold-dim);min-width:28px;text-align:center;line-height:1}
+.w-rank.first{color:var(--gold);font-size:2.1rem}
+.w-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--gold-dim),var(--gold));display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:#000;flex-shrink:0}
+.w-info{flex:1}
+.w-name{font-family:'JetBrains Mono',monospace;font-size:1.05rem;font-weight:500}
+.w-tag{font-size:11px;color:var(--muted);margin-top:2px}
+.w-trophy{font-size:22px}
+.reset-row{text-align:center;margin-top:1.35rem}
+.reset-btn{background:transparent;border:1px solid var(--border);border-radius:9px;color:var(--muted);padding:.55rem 1.3rem;font-size:12px;cursor:pointer;transition:all .2s;font-family:'Syne',sans-serif}
+.reset-btn:hover{border-color:var(--gold);color:var(--gold)}
+
+/* CONFETTI */
+.cf-wrap{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.cf{position:absolute;top:-12px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* ERR / INFO */
+.err{background:rgba(224,82,82,0.07);border:1px solid rgba(224,82,82,0.22);border-radius:8px;padding:.5rem .85rem;font-size:12px;color:var(--red);margin-top:.5rem;display:none}
+.err.vis{display:block}
+.info-box{background:rgba(91,163,232,0.07);border:1px solid rgba(91,163,232,0.2);border-radius:8px;padding:.5rem .85rem;font-size:12px;color:var(--blue);margin-top:.5rem;display:none;line-height:1.55}
+.info-box.vis{display:block}
+</style>
+</head>
+<body>
+<div class="cf-wrap" id="cfWrap"></div>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="hdr-badge"><span class="dot"></span>Smart Extract · Free · No Login</div>
+    <h1>LuckyPick</h1>
+    <p class="tagline">Paste the comment section as-is — we find the participants automatically</p>
+  </div>
+
+  <!-- STEP 1: URL -->
+  <div class="card" id="c1">
+    <div class="row-label"><div class="num">1</div><span class="lbl">Post URL</span></div>
+    <input type="text" id="urlIn" placeholder="https://www.instagram.com/p/..." oninput="autoDetect(this.value)" />
+    <div class="plat-pill" id="platPill">
+      <span id="platIc">🔗</span>&nbsp;
+      <span id="platName">Paste your post URL to detect the platform</span>
+    </div>
+  </div>
+
+  <!-- STEP 2: SOURCE -->
+  <div class="card" id="c2">
+    <div class="row-label"><div class="num">2</div><span class="lbl">Participant Source</span></div>
+    <div class="src-grid">
+      <button class="src-btn active" id="srcComments" onclick="selectSource('comments')">
+        <span class="src-ic">💬</span><span class="src-nm">Comments</span>
+      </button>
+      <button class="src-btn" id="srcReposts" onclick="selectSource('reposts')">
+        <span class="src-ic">🔁</span><span class="src-nm">Reposts</span>
+      </button>
+      <button class="src-btn" id="srcLikes" onclick="selectSource('likes')">
+        <span class="src-ic">❤️</span><span class="src-nm">Likes</span>
+      </button>
+    </div>
+    <div class="guide-box" id="guideBox">
+      <div class="guide-title"><span id="guideIcon">💬</span>&nbsp;<span id="guideTitle">How to copy the comment section</span></div>
+      <ul class="steps-list" id="guideSteps"></ul>
+    </div>
+  </div>
+
+  <!-- STEP 3: PASTE MODE -->
+  <div class="card" id="c3">
+    <div class="row-label">
+      <div class="num">3</div>
+      <span class="lbl">Add Participants</span>
+      <span class="lbl-r" id="countTag">0 participants</span>
+    </div>
+
+    <!-- MODE TABS -->
+    <div class="mode-tabs">
+      <button class="mode-tab active" id="tabSmart" onclick="setMode('smart')">
+        <span class="mode-ic">✨</span> Smart Extract
+      </button>
+      <button class="mode-tab" id="tabManual" onclick="setMode('manual')">
+        <span class="mode-ic">📋</span> Manual List
+      </button>
+    </div>
+
+    <!-- SMART PASTE ZONE -->
+    <div class="smart-zone" id="smartZone">
+      <textarea class="smart-textarea" id="smartArea" placeholder="Paste the entire comment section here — copied straight from Instagram, TikTok, X, Facebook, YouTube...&#10;&#10;The app will automatically find and extract all usernames for you. No manual work needed!"></textarea>
+      <button class="extract-btn" id="extractBtn" onclick="extractSmart()">
+        <span class="extract-ic">🔍</span> Extract Participants
+      </button>
+      <div class="ai-loader" id="aiLoader">
+        <div class="spinner"></div>
+        <div class="ai-loader-txt" id="aiLoaderTxt">Scanning for usernames...</div>
+      </div>
+      <div class="err" id="smartErr"></div>
+      <div class="info-box" id="smartInfo"></div>
+
+      <!-- EXTRACTED RESULTS -->
+      <div class="extracted-preview" id="extractedPreview">
+        <div class="ex-header">
+          <span class="ex-title" id="exTitle">✓ 0 participants found</span>
+          <div class="ex-actions">
+            <button class="ex-action-btn" onclick="reExtract()">↺ Re-extract</button>
+            <button class="ex-action-btn danger" onclick="clearExtracted()">✕ Clear</button>
+          </div>
+        </div>
+        <div class="tags-wrap" id="tagsWrap"></div>
+        <div class="ex-note" id="exNote"></div>
+      </div>
+    </div>
+
+    <!-- MANUAL ZONE -->
+    <div class="manual-zone" id="manualZone">
+      <textarea class="manual-textarea" id="manualArea" placeholder="One username per line:&#10;&#10;@john_doe&#10;@sarah_123&#10;cooluser99&#10;..." oninput="handleManual()"></textarea>
+      <div class="paste-actions">
+        <span class="count-tag">Total: <b id="manualCount">0</b> unique</span>
+        <button class="clear-btn" onclick="clearManual()">✕ Clear</button>
+      </div>
+      <div class="dedup" id="dedupNotice"></div>
+    </div>
+
+    <div class="err" id="c3Err"></div>
+  </div>
+
+  <!-- STEP 4: SETTINGS -->
+  <div class="card" id="c4">
+    <div class="row-label"><div class="num">4</div><span class="lbl">Draw Settings</span></div>
+    <div class="cfg-row">
+      <span class="cfg-lbl">Number of winners:</span>
+      <input type="number" id="wCount" value="1" min="1" max="100" />
+    </div>
+  </div>
+
+  <button class="draw-btn" id="drawBtn" onclick="startDraw()">&#9654; Draw Winner</button>
+  <div class="err" id="drawErr" style="margin-top:.5rem"></div>
+
+  <!-- DRUM -->
+  <div class="drum-stage" id="drum">
+    <div class="drum-lbl" id="drumLbl">Shuffling all entries...</div>
+    <div class="g-line"><div class="g-rule"></div><div class="g-dia"></div><div class="g-rule"></div></div>
+    <div class="drum-win"><div class="drum-track" id="drumTrack"></div></div>
+    <div class="g-line"><div class="g-rule"></div><div class="g-dia"></div><div class="g-rule"></div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+    <div class="res-hdr">
+      <div class="res-title" id="resTitle">🏆 Winner!</div>
+      <div class="res-sub" id="resSub"></div>
+    </div>
+    <div id="wContainer"></div>
+    <div class="reset-row"><button class="reset-btn" onclick="resetAll()">&#8635; New Draw</button></div>
+  </div>
+
+</div>
+<script>
+/* ══════════════════════════════════════════
+   PLATFORM DATA
+══════════════════════════════════════════ */
+const PLATFORMS = {
+  instagram:{r:/instagram\.com/i,icon:'📸',name:'Instagram'},
+  tiktok:{r:/tiktok\.com/i,icon:'🎵',name:'TikTok'},
+  twitter:{r:/twitter\.com|x\.com/i,icon:'𝕏',name:'X / Twitter'},
+  facebook:{r:/facebook\.com|fb\.com/i,icon:'👥',name:'Facebook'},
+  youtube:{r:/youtube\.com|youtu\.be/i,icon:'▶️',name:'YouTube'},
+  linkedin:{r:/linkedin\.com/i,icon:'💼',name:'LinkedIn'},
+  threads:{r:/threads\.net/i,icon:'🧵',name:'Threads'},
+  snapchat:{r:/snapchat\.com/i,icon:'👻',name:'Snapchat'},
+  pinterest:{r:/pinterest\./i,icon:'📌',name:'Pinterest'},
+};
+
+/* ══════════════════════════════════════════
+   COPY GUIDES (how to copy comment section)
+══════════════════════════════════════════ */
+const COPY_GUIDES = {
+  instagram:{
+    comments:[
+      {s:'Open the post on Instagram',d:'Use the mobile app or instagram.com in browser.'},
+      {s:'Scroll to the comments',d:'All comments appear below the post caption.'},
+      {s:'Select all comment text',d:'On desktop: click first comment, Ctrl+A or drag-select all. On mobile: long-press → Select All.'},
+      {s:'Copy & paste here',d:'Paste the whole block into the box above — we\'ll detect every <span class="step-hl">@username</span> automatically.'},
+    ],
+    reposts:[
+      {s:'Open the post',d:'Go to your Instagram post.'},
+      {s:'Tap the paper airplane → Reshares',d:'This lists everyone who reposted.'},
+      {s:'Screenshot or note usernames',d:'Copy the <span class="step-hl">@usernames</span> shown and paste them in Manual List mode.'},
+    ],
+    likes:[
+      {s:'Open the post',d:'Go to your Instagram post.'},
+      {s:'Tap the like count',d:'e.g. "1,243 likes" — opens the full list.'},
+      {s:'Select and copy the list',d:'On desktop you can select all names. Paste them here — we\'ll extract names automatically.'},
+    ],
+  },
+  tiktok:{
+    comments:[
+      {s:'Open the video on TikTok',d:'Use the app or tiktok.com.'},
+      {s:'Tap the comment icon',d:'This opens the full comment panel.'},
+      {s:'On desktop: select all comment text',d:'Click in the comment panel, Ctrl+A, then Ctrl+C.'},
+      {s:'On mobile: screenshot comments',d:'Then manually type the <span class="step-hl">@usernames</span> in Manual List mode.'},
+      {s:'Paste here',d:'We\'ll automatically find all @usernames from the pasted text.'},
+    ],
+    reposts:[
+      {s:'Open the video',d:'Go to your TikTok post.'},
+      {s:'Tap Share → See Reposts',d:'Available in newer TikTok versions.'},
+      {s:'Copy & paste the list here',d:'We\'ll extract the <span class="step-hl">@usernames</span> automatically.'},
+    ],
+    likes:[
+      {s:'Open the video',d:'Go to your TikTok post.'},
+      {s:'Tap the heart count',d:'Shows the liker list if accessible.'},
+      {s:'Copy the list and paste here',d:'We\'ll extract <span class="step-hl">@usernames</span> from the pasted text.'},
+    ],
+  },
+  twitter:{
+    comments:[
+      {s:'Open the post on X / Twitter',d:'Use the app or x.com.'},
+      {s:'Scroll through the replies',d:'All replies appear below the original post.'},
+      {s:'Select all reply text',d:'On desktop: Ctrl+A in the reply section or drag-select. Copy everything.'},
+      {s:'Paste here',d:'We\'ll extract every <span class="step-hl">@handle</span> automatically — even from nested replies.'},
+    ],
+    reposts:[
+      {s:'Click the Repost count',d:'Opens the list of who reposted.'},
+      {s:'Select all text and copy',d:'Ctrl+A → Ctrl+C on the list.'},
+      {s:'Paste here',d:'We\'ll find all <span class="step-hl">@handles</span> automatically.'},
+    ],
+    likes:[
+      {s:'Click the Like count',d:'Opens the list of who liked.'},
+      {s:'Select all and copy',d:'Ctrl+A → Ctrl+C.'},
+      {s:'Paste here',d:'We\'ll extract every <span class="step-hl">@handle</span>.'},
+    ],
+  },
+  facebook:{
+    comments:[
+      {s:'Open the post on Facebook',d:'Use facebook.com on desktop for best results.'},
+      {s:'Click "View more comments"',d:'Expand all comments first.'},
+      {s:'Select all comment text',d:'Click above the first comment, drag to the last, or Ctrl+A.'},
+      {s:'Copy & paste here',d:'We\'ll extract commenter names even without the @ symbol — Facebook uses full names.'},
+    ],
+    reposts:[
+      {s:'Click the Share count',d:'Opens the list of shares.'},
+      {s:'Select and copy all names',d:'Drag-select or Ctrl+A the list.'},
+      {s:'Paste here',d:'We\'ll detect the names automatically.'},
+    ],
+    likes:[
+      {s:'Click the reaction count',d:'e.g. "❤️ 340" opens the full list.'},
+      {s:'Select all names and copy',d:'Ctrl+A → Ctrl+C on the list.'},
+      {s:'Paste here',d:'We\'ll extract each name from the text.'},
+    ],
+  },
+  youtube:{
+    comments:[
+      {s:'Open the video on YouTube',d:'Use youtube.com on desktop.'},
+      {s:'Scroll down to comments',d:'All comments appear below the video.'},
+      {s:'Select all comment text',d:'Click above the first comment, then Shift+click the last, or use Ctrl+A.'},
+      {s:'Copy & paste here',d:'We\'ll extract every <span class="step-hl">@channel</span> handle automatically.'},
+    ],
+    reposts:[{s:'Not available on YouTube',d:'YouTube doesn\'t have a repost feature. Use Comments mode instead.'}],
+    likes:[{s:'Not accessible',d:'YouTube doesn\'t show who liked videos. Use Comments mode instead — ask participants to comment to enter.'}],
+  },
+  linkedin:{
+    comments:[
+      {s:'Open the post on LinkedIn',d:'Use linkedin.com on desktop.'},
+      {s:'Load all comments',d:'Click "Load more comments" until all are visible.'},
+      {s:'Select all comment text',d:'Drag-select or Ctrl+A on the comment section.'},
+      {s:'Paste here',d:'We\'ll extract every commenter\'s name automatically.'},
+    ],
+    reposts:[
+      {s:'Click the Repost count',d:'Shows who reposted.'},
+      {s:'Select and copy',d:'Drag-select all names and copy.'},
+      {s:'Paste here',d:'We\'ll extract all names.'},
+    ],
+    likes:[
+      {s:'Click the reaction count',d:'Opens the full reactor list.'},
+      {s:'Select all and copy',d:'Ctrl+A → Ctrl+C.'},
+      {s:'Paste here',d:'We\'ll detect all names.'},
+    ],
+  },
+};
+const DEFAULT_COPY_GUIDE = {
+  comments:[
+    {s:'Open the post on the platform',d:'Use the desktop browser for easiest text selection.'},
+    {s:'Scroll to the comments / list',d:'Make sure all entries are visible.'},
+    {s:'Select all the text',d:'Drag-select or use Ctrl+A on the section.'},
+    {s:'Copy & paste here',d:'We\'ll extract usernames or names automatically.'},
+  ],
+  reposts:[
+    {s:'Open the share/repost list',d:'Find the repost count and click it.'},
+    {s:'Select all names',d:'Drag-select the full list.'},
+    {s:'Paste here',d:'We\'ll detect the participants.'},
+  ],
+  likes:[
+    {s:'Open the likes list',d:'Click the like/reaction count.'},
+    {s:'Select all names',d:'Drag-select or Ctrl+A.'},
+    {s:'Paste here',d:'We\'ll extract each name.'},
+  ],
+};
+
+/* ══════════════════════════════════════════
+   REGEX PATTERNS per platform
+══════════════════════════════════════════ */
+const REGEX_EXTRACTORS = {
+  // @username patterns — works for Instagram, TikTok, X/Twitter, Threads
+  at_handles: (text) => {
+    const matches = text.match(/@[\w.]{1,30}/g) || [];
+    return [...new Set(matches.map(m => m.replace('@','').trim()))];
+  },
+
+  // YouTube: lines starting with "@ChannelName" before a newline
+  youtube_channels: (text) => {
+    const lines = text.split('\n');
+    const found = [];
+    for (const line of lines) {
+      const m = line.trim().match(/^@([\w.]{1,50})/);
+      if (m) found.push(m[1]);
+    }
+    return [...new Set(found)];
+  },
+
+  // Facebook / LinkedIn: lines that look like "Firstname Lastname" (2-4 words, title case, no @)
+  fullnames: (text) => {
+    const lines = text.split('\n');
+    const found = [];
+    const nameRe = /^([A-ZÁÉÍÓÚÀÂÊÔÙÇËÎÏÜŒ][a-záéíóúàâêôùçëîïüœ'-]+(?:\s+[A-ZÁÉÍÓÚÀÂÊÔÙÇËÎÏÜŒ][a-záéíóúàâêôùçëîïüœ'-]+){1,3})$/;
+    for (const line of lines) {
+      const t = line.trim();
+      // skip timestamps, short words, URLs
+      if (!t || t.length < 4 || t.length > 60) continue;
+      if (/^\d|http|www|\.com|Reply|Like|❤|View|Load|ago|hrs?|min|sec|days?/.test(t)) continue;
+      const m = t.match(nameRe);
+      if (m) found.push(m[1]);
+    }
+    return [...new Set(found)];
+  },
+};
+
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let detectedPlatform = null;
+let selectedSource = 'comments';
+let currentMode = 'smart';
+let participants = []; // final list used for draw
+
+/* ══════════════════════════════════════════
+   PLATFORM DETECT
+══════════════════════════════════════════ */
+function autoDetect(url) {
+  detectedPlatform = null;
+  const pill = document.getElementById('platPill');
+  const pname = document.getElementById('platName');
+  const pic = document.getElementById('platIc');
+  if (!url || !url.startsWith('http')) {
+    pill.classList.remove('found');
+    pname.textContent = 'Paste your post URL to detect the platform';
+    pic.textContent = '🔗';
+    hideGuide(); return;
+  }
+  for (const [k,p] of Object.entries(PLATFORMS)) {
+    if (p.r.test(url)) {
+      detectedPlatform = k;
+      pill.classList.add('found');
+      pic.textContent = p.icon;
+      pname.textContent = p.name + ' detected — follow the guide below';
+      document.getElementById('c1').classList.add('lit');
+      showGuide(); return;
+    }
+  }
+  pill.classList.add('found');
+  pic.textContent = '🔗';
+  pname.textContent = 'Platform detected — paste participants below';
+  showGuide();
+}
+
+/* ══════════════════════════════════════════
+   SOURCE
+══════════════════════════════════════════ */
+function selectSource(s) {
+  selectedSource = s;
+  ['comments','reposts','likes'].forEach(x => {
+    document.getElementById('src' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('active', x === s);
+  });
+  showGuide();
+  updateSmartPlaceholder();
+}
+
+function updateSmartPlaceholder() {
+  const pl = {
+    comments: 'Paste the entire comment section here — copied straight from Instagram, TikTok, X, Facebook, YouTube...\n\nThe app will automatically find and extract all usernames for you.',
+    reposts:  'Paste the list of people who reposted/shared your post here.\n\nWe\'ll extract all the usernames automatically.',
+    likes:    'Paste the list of people who liked/reacted to your post here.\n\nWe\'ll extract all names or usernames automatically.',
+  };
+  document.getElementById('smartArea').placeholder = pl[selectedSource] || pl.comments;
+}
+
+/* ══════════════════════════════════════════
+   GUIDE
+══════════════════════════════════════════ */
+function showGuide() {
+  const url = document.getElementById('urlIn').value.trim();
+  if (!url.startsWith('http')) { hideGuide(); return; }
+  const guides = (detectedPlatform && COPY_GUIDES[detectedPlatform]) ? COPY_GUIDES[detectedPlatform] : DEFAULT_COPY_GUIDE;
+  const steps = guides[selectedSource] || DEFAULT_COPY_GUIDE.comments;
+  const srcEmoji = {comments:'💬',reposts:'🔁',likes:'❤️'}[selectedSource];
+  const srcLabel = {comments:'Comments',reposts:'Reposts',likes:'Likes'}[selectedSource];
+  const platName = detectedPlatform ? PLATFORMS[detectedPlatform].name + ' ' : '';
+  document.getElementById('guideIcon').textContent = srcEmoji;
+  document.getElementById('guideTitle').textContent = 'How to copy ' + platName + srcLabel;
+  document.getElementById('guideSteps').innerHTML = steps.map((step,i) =>
+    `<li><div class="step-ic">${i+1}</div><div><span class="step-hl">${step.s}</span> — <span>${step.d}</span></div></li>`
+  ).join('');
+  document.getElementById('guideBox').classList.add('vis');
+  document.getElementById('c2').classList.add('lit');
+}
+function hideGuide() {
+  document.getElementById('guideBox').classList.remove('vis');
+  document.getElementById('c2').classList.remove('lit');
+}
+
+/* ══════════════════════════════════════════
+   MODE TABS
+══════════════════════════════════════════ */
+function setMode(mode) {
+  currentMode = mode;
+  document.getElementById('tabSmart').classList.toggle('active', mode === 'smart');
+  document.getElementById('tabManual').classList.toggle('active', mode === 'manual');
+  document.getElementById('smartZone').style.display = mode === 'smart' ? 'block' : 'none';
+  document.getElementById('manualZone').classList.toggle('vis', mode === 'manual');
+  syncParticipants();
+}
+
+/* ══════════════════════════════════════════
+   SMART EXTRACT
+══════════════════════════════════════════ */
+let lastRawText = '';
+
+async function extractSmart() {
+  const raw = document.getElementById('smartArea').value.trim();
+  if (!raw) { showErr('smartErr', 'Please paste some text first.'); return; }
+  lastRawText = raw;
+  hideErr('smartErr');
+  hideInfo('smartInfo');
+  document.getElementById('extractedPreview').classList.remove('vis');
+  document.getElementById('extractBtn').disabled = true;
+  setAILoader(true, 'Scanning for usernames...');
+
+  // Step 1: try fast regex extraction
+  let found = [];
+  const platKey = detectedPlatform;
+
+  // Detect @handles first (works on most platforms)
+  const atHandles = REGEX_EXTRACTORS.at_handles(raw);
+
+  if (atHandles.length >= 2) {
+    // Good — regex found @mentions
+    found = atHandles;
+    setAILoader(false);
+    showExtracted(found, `Found ${found.length} @username${found.length !== 1 ? 's' : ''} via pattern detection`, null);
+  } else if (platKey === 'youtube') {
+    // YouTube @Channel format
+    const yt = REGEX_EXTRACTORS.youtube_channels(raw);
+    if (yt.length > 0) {
+      found = yt;
+      setAILoader(false);
+      showExtracted(found, `Found ${found.length} YouTube channel${found.length !== 1 ? 's' : ''}`, null);
+    } else {
+      // fallback to AI
+      await aiExtract(raw);
+    }
+  } else if (platKey === 'facebook' || platKey === 'linkedin') {
+    // Try full name detection + AI fallback
+    const names = REGEX_EXTRACTORS.fullnames(raw);
+    if (names.length >= 2) {
+      found = names;
+      setAILoader(false);
+      showExtracted(found, `Found ${found.length} name${found.length !== 1 ? 's' : ''} via pattern detection`, '💡 Facebook & LinkedIn use full names instead of @usernames. These are the people who were detected.');
+    } else {
+      await aiExtract(raw);
+    }
+  } else if (atHandles.length === 1) {
+    // Only 1 found — still use it but also try AI for more
+    await aiExtract(raw);
+  } else {
+    // No obvious handles — use AI
+    await aiExtract(raw);
+  }
+
+  document.getElementById('extractBtn').disabled = false;
+}
+
+async function aiExtract(raw) {
+  setAILoader(true, 'AI is analyzing the text...');
+
+  const platHint = detectedPlatform ? `The text is from ${PLATFORMS[detectedPlatform].name}.` : '';
+  const srcHint = `This is from the ${selectedSource} section of a post.`;
+
+  const prompt = `You are a username extraction assistant for a giveaway picker tool.
+
+${platHint} ${srcHint}
+
+Extract all unique participant usernames or display names from the following text. These could be:
+- @usernames (Instagram, TikTok, X/Twitter, Threads)
+- @ChannelName (YouTube)
+- Full names (Facebook, LinkedIn)
+- Any other identifier that represents a person who participated
+
+Ignore: timestamps, like counts, reply buttons, UI text, post captions, hashtags that aren't usernames, and any non-participant text.
+
+Return ONLY valid JSON, no markdown, no explanation:
+{"participants":["name1","name2"],"note":"One sentence about what was found and how many."}
+
+Text to analyze:
+"""
+${raw.substring(0, 4000)}
+"""`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{role: 'user', content: prompt}]
+      })
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+
+    let raw2 = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    let parsed = null;
+    const m = raw2.match(/\{[\s\S]*?"participants"[\s\S]*?\}/);
+    if (m) { try { parsed = JSON.parse(m[0]); } catch(e){} }
+    if (!parsed) { try { parsed = JSON.parse(raw2.trim()); } catch(e){} }
+
+    setAILoader(false);
+
+    if (parsed && Array.isArray(parsed.participants) && parsed.participants.length > 0) {
+      const cleaned = [...new Set(parsed.participants.map(p => String(p).replace(/^@/,'').trim()).filter(Boolean))];
+      showExtracted(cleaned, `AI found ${cleaned.length} participant${cleaned.length !== 1 ? 's' : ''}`, parsed.note || null);
+    } else {
+      showErr('smartErr', 'No participants could be detected. Try Manual List mode to add them directly.');
+    }
+  } catch(e) {
+    setAILoader(false);
+    // Last resort — try all regex patterns combined
+    const combo = [...new Set([
+      ...REGEX_EXTRACTORS.at_handles(raw),
+      ...REGEX_EXTRACTORS.youtube_channels(raw),
+      ...REGEX_EXTRACTORS.fullnames(raw),
+    ])];
+    if (combo.length > 0) {
+      showExtracted(combo, `Found ${combo.length} participant${combo.length !== 1 ? 's' : ''} via fallback detection`, 'AI was unavailable — results are from pattern matching.');
+    } else {
+      showErr('smartErr', 'Could not extract participants. Try pasting in Manual List mode.');
+    }
+  }
+}
+
+function showExtracted(list, title, note) {
+  participants = list;
+  const wrap = document.getElementById('tagsWrap');
+  wrap.innerHTML = '';
+  list.forEach((name, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'p-tag';
+    tag.style.animationDelay = Math.min(i * 0.03, 0.5) + 's';
+    tag.innerHTML = `@${name}<button class="p-tag-del" onclick="removeTag(${i})" title="Remove">✕</button>`;
+    wrap.appendChild(tag);
+  });
+  document.getElementById('exTitle').textContent = '✓ ' + list.length + ' participant' + (list.length !== 1 ? 's' : '') + ' found';
+  document.getElementById('exNote').textContent = note || '';
+  document.getElementById('extractedPreview').classList.add('vis');
+  syncParticipants();
+  updateCountTag();
+  document.getElementById('c3').classList.add('lit');
+}
+
+function removeTag(i) {
+  participants.splice(i, 1);
+  showExtracted(participants, null, document.getElementById('exNote').textContent);
+}
+
+function reExtract() {
+  document.getElementById('extractedPreview').classList.remove('vis');
+  if (lastRawText) { document.getElementById('smartArea').value = lastRawText; }
+  extractSmart();
+}
+
+function clearExtracted() {
+  participants = [];
+  document.getElementById('extractedPreview').classList.remove('vis');
+  document.getElementById('smartArea').value = '';
+  updateCountTag();
+  document.getElementById('c3').classList.remove('lit');
+}
+
+/* ══════════════════════════════════════════
+   MANUAL MODE
+══════════════════════════════════════════ */
+function handleManual() {
+  const raw = document.getElementById('manualArea').value;
+  const lines = raw.split('\n').map(l => l.trim().replace(/^@/,'')).filter(Boolean);
+  const unique = [...new Set(lines)];
+  document.getElementById('manualCount').textContent = unique.length;
+  const removed = lines.length - unique.length;
+  const dedup = document.getElementById('dedupNotice');
+  if (removed > 0) { dedup.textContent = '✓ ' + removed + ' duplicate' + (removed > 1 ? 's' : '') + ' removed automatically.'; dedup.classList.add('vis'); }
+  else dedup.classList.remove('vis');
+  participants = unique;
+  syncParticipants();
+  updateCountTag();
+  document.getElementById('c3').classList.toggle('lit', unique.length > 0);
+}
+
+function clearManual() {
+  document.getElementById('manualArea').value = '';
+  participants = [];
+  document.getElementById('manualCount').textContent = '0';
+  document.getElementById('dedupNotice').classList.remove('vis');
+  updateCountTag();
+  document.getElementById('c3').classList.remove('lit');
+}
+
+function syncParticipants() {
+  // participants array is always authoritative — both modes write to it
+}
+
+function updateCountTag() {
+  document.getElementById('countTag').textContent = participants.length + ' participant' + (participants.length !== 1 ? 's' : '');
+}
+
+/* ══════════════════════════════════════════
+   DRAW
+══════════════════════════════════════════ */
+function startDraw() {
+  hideErr('drawErr');
+  if (participants.length === 0) {
+    showErr('drawErr', 'No participants yet. Extract or add them first.');
+    return;
+  }
+  const wc = Math.min(parseInt(document.getElementById('wCount').value) || 1, participants.length);
+  document.getElementById('drawBtn').disabled = true;
+  document.getElementById('drum').classList.add('vis');
+  document.getElementById('results').classList.remove('vis');
+  const shuffled = [...participants].sort(() => Math.random() - .5);
+  runDrum(participants, shuffled[0], shuffled.slice(0, wc));
+}
+
+function runDrum(all, finalWinner, allWinners) {
+  const track = document.getElementById('drumTrack');
+  const IH = 74, TOTAL = 60;
+  const items = Array.from({length: TOTAL}, () => all[Math.floor(Math.random() * all.length)]);
+  items.push(finalWinner);
+  track.innerHTML = '';
+  track.style.transition = 'none';
+  track.style.top = '0px';
+  items.forEach(n => {
+    const d = document.createElement('div');
+    d.className = 'drum-item';
+    d.textContent = (n.includes(' ') ? '' : '@') + n;
+    track.appendChild(d);
+  });
+  const finalTop = -(TOTAL * IH);
+  setTimeout(() => {
+    document.getElementById('drumLbl').textContent = 'And the winner is…';
+    track.style.transition = 'top 4.5s cubic-bezier(0.18,1,0.28,1)';
+    track.style.top = finalTop + 'px';
+    setTimeout(() => showResults(allWinners), 4700);
+  }, 80);
+}
+
+function showResults(winners) {
+  document.getElementById('drum').classList.remove('vis');
+  const c = document.getElementById('wContainer');
+  c.innerHTML = '';
+  const plat = detectedPlatform ? PLATFORMS[detectedPlatform] : null;
+  const srcEmoji = {comments:'💬',reposts:'🔁',likes:'❤️'}[selectedSource];
+  const tag = (plat ? plat.icon + ' ' + plat.name : 'Post') + ' · ' + srcEmoji + ' ' + selectedSource;
+  document.getElementById('resTitle').textContent = winners.length > 1 ? '🎉 Winners!' : '🏆 Winner!';
+  document.getElementById('resSub').textContent = winners.length + (winners.length === 1 ? ' winner' : ' winners') + ' from ' + participants.length + ' entries · ' + tag;
+  const trophies = ['🏆','🥈','🥉'];
+  winners.forEach((name, i) => {
+    setTimeout(() => {
+      const card = document.createElement('div');
+      card.className = 'w-card';
+      card.style.animationDelay = (i * .16) + 's';
+      const display = name.includes(' ') ? name : '@' + name;
+      card.innerHTML = `
+        <div class="w-rank ${i===0?'first':''}">${i+1}</div>
+        <div class="w-av">${name.replace('@','').substring(0,2).toUpperCase()}</div>
+        <div class="w-info"><div class="w-name">${display}</div><div class="w-tag">${tag}</div></div>
+        <div class="w-trophy">${trophies[i]||'🎖️'}</div>`;
+      c.appendChild(card);
+    }, i * 170);
+  });
+  document.getElementById('results').classList.add('vis');
+  document.getElementById('drawBtn').disabled = false;
+  confetti();
+}
+
+/* ══════════════════════════════════════════
+   CONFETTI
+══════════════════════════════════════════ */
+function confetti() {
+  const w = document.getElementById('cfWrap');
+  w.innerHTML = '';
+  const cols = ['#D4A843','#F0C860','#5C4215','#ffffff','#3DB87A','#E05252','#5BA3E8'];
+  for (let i = 0; i < 100; i++) {
+    const c = document.createElement('div');
+    c.className = 'cf';
+    const size = Math.random() * 10 + 4;
+    c.style.cssText = `left:${Math.random()*100}vw;background:${cols[i%cols.length]};width:${size}px;height:${size*(Math.random()>.5?1:2.2)}px;border-radius:${Math.random()>.5?'50%':'2px'};animation:fall ${Math.random()*2.5+1.8}s ${Math.random()*1.8}s linear forwards`;
+    w.appendChild(c);
+  }
+  setTimeout(() => w.innerHTML = '', 6500);
+}
+
+/* ══════════════════════════════════════════
+   UTILS
+══════════════════════════════════════════ */
+function setAILoader(on, txt) {
+  const l = document.getElementById('aiLoader');
+  l.classList.toggle('vis', on);
+  if (txt) document.getElementById('aiLoaderTxt').textContent = txt;
+}
+function showErr(id, msg) { const e = document.getElementById(id); e.textContent = msg; e.classList.add('vis'); }
+function hideErr(id) { document.getElementById(id).classList.remove('vis'); }
+function hideInfo(id) { document.getElementById(id).classList.remove('vis'); }
+
+function resetAll() {
+  participants = []; detectedPlatform = null; selectedSource = 'comments'; currentMode = 'smart'; lastRawText = '';
+  document.getElementById('urlIn').value = '';
+  document.getElementById('platPill').classList.remove('found');
+  document.getElementById('platIc').textContent = '🔗';
+  document.getElementById('platName').textContent = 'Paste your post URL to detect the platform';
+  document.getElementById('c1').classList.remove('lit');
+  document.getElementById('c3').classList.remove('lit');
+  document.getElementById('smartArea').value = '';
+  document.getElementById('manualArea').value = '';
+  document.getElementById('manualCount').textContent = '0';
+  document.getElementById('extractedPreview').classList.remove('vis');
+  document.getElementById('dedupNotice').classList.remove('vis');
+  document.getElementById('drum').classList.remove('vis');
+  document.getElementById('results').classList.remove('vis');
+  document.getElementById('drawBtn').disabled = false;
+  document.getElementById('wCount').value = 1;
+  document.getElementById('drumLbl').textContent = 'Shuffling all entries...';
+  document.getElementById('countTag').textContent = '0 participants';
+  hideErr('drawErr'); hideErr('smartErr'); hideErr('c3Err');
+  setAILoader(false);
+  setMode('smart'); hideGuide(); selectSource('comments');
+}
+
+// Init
+updateSmartPlaceholder();
+</script>
+</body>
+</html>
